@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import './ats_resume_scorer.css';
 
 const PDFJS_VERSION = "3.11.174";
 const PDFJS_SCRIPT = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
@@ -60,7 +61,7 @@ function normalize(text) {
 }
 
 function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
 }
 
 function includesTerm(normalizedText, term) {
@@ -152,7 +153,11 @@ async function extractPdfText(file, onProgress) {
     onProgress?.(clamp((pageNumber / pdf.numPages) * 100));
   }
 
-  return pages.join("\n\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  return pages
+    .join("\n\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function extractJobKeywords(jobDesc) {
@@ -482,7 +487,9 @@ function MiniBar({ score }) {
       <div style={{ flex: 1, height: 7, background: "#e5e7eb", borderRadius: 999, overflow: "hidden" }}>
         <div style={{ width: `${score}%`, height: "100%", background: color, borderRadius: 999 }} />
       </div>
-      <strong style={{ width: 34, textAlign: "right", color, fontVariantNumeric: "tabular-nums", fontSize: 13 }}>{score}</strong>
+      <strong style={{ width: 34, textAlign: "right", color, fontVariantNumeric: "tabular-nums", fontSize: 13 }}>
+        {score}
+      </strong>
     </div>
   );
 }
@@ -511,6 +518,7 @@ export default function ATSScorer() {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const fileInputRef = useRef(null);
 
   const textStats = useMemo(() => {
@@ -588,30 +596,30 @@ export default function ATSScorer() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a", fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" }}>
-      <div style={{ borderBottom: "1px solid #e2e8f0", background: "#ffffff" }}>
-        <div style={{ maxWidth: 1120, margin: "0 auto", padding: "18px 24px", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ width: 42, height: 42, borderRadius: 8, background: "#0f172a", color: "#fff", display: "grid", placeItems: "center", fontWeight: 900 }}>ATS</div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, lineHeight: 1.2 }}>ATS Resume Scorer</h1>
-            <p style={{ margin: "3px 0 0", color: "#64748b", fontSize: 13 }}>Local PDF text extraction plus explainable screening checks</p>
-          </div>
-          <div style={{ marginLeft: "auto", color: "#475569", fontSize: 12, maxWidth: 360 }}>
-            No scorer can guarantee 100% accuracy across every employer ATS. This gives a strong estimate based on parseability, keyword coverage, and resume quality signals.
-          </div>
+    <div className={`app-container ${darkMode ? 'dark' : ''}`}>
+      <header className="app-header">
+        <div className="app-brand">ATS</div>
+        <div className="app-title">
+          <h1>ATS Resume Scorer</h1>
+          <p>Local PDF text extraction plus explainable screening checks</p>
         </div>
-      </div>
+        <div className="app-subtitle">
+          No scorer can guarantee 100% accuracy across every employer ATS. This gives a strong estimate based on parseability, keyword coverage, and resume quality signals.
+        </div>
+        <button className="dark-toggle" onClick={() => setDarkMode(!darkMode)}>{darkMode ? 'Light' : 'Dark'} Mode</button>
+      </header>
 
-      <main style={{ maxWidth: 1120, margin: "0 auto", padding: "28px 24px 42px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 430px) minmax(0, 1fr)", gap: 18, alignItems: "start" }}>
-          <section style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
-            <div style={{ padding: 18, borderBottom: "1px solid #e2e8f0" }}>
-              <h2 style={{ margin: 0, fontSize: 15 }}>Resume Input</h2>
-              <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 12 }}>Upload a text-based PDF or paste resume text.</p>
+      <main className="app-main">
+        <div className="grid-layout">
+          <section className="input-card">
+            <div className="card-header">
+              <h2>Resume Input</h2>
+              <p>Upload a text-based PDF or paste resume text.</p>
             </div>
 
-            <div style={{ padding: 18 }}>
+            <div className="card-body">
               <div
+                className={`drop-zone ${dragging ? 'dragging' : ''} ${resumeFile ? 'has-file' : ''}`}
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(event) => {
                   event.preventDefault();
@@ -621,14 +629,6 @@ export default function ATSScorer() {
                 onDrop={onDrop}
                 role="button"
                 tabIndex={0}
-                style={{
-                  border: `2px dashed ${dragging ? "#2563eb" : resumeFile ? "#16a34a" : "#cbd5e1"}`,
-                  borderRadius: 8,
-                  padding: "26px 18px",
-                  textAlign: "center",
-                  background: dragging ? "#eff6ff" : resumeFile ? "#f0fdf4" : "#f8fafc",
-                  cursor: "pointer",
-                }}
               >
                 <input ref={fileInputRef} type="file" accept="application/pdf" onChange={(event) => readPdf(event.target.files?.[0])} style={{ display: "none" }} />
                 <strong style={{ display: "block", fontSize: 14 }}>{resumeFile ? resumeFile.name : "Drop PDF here or click to browse"}</strong>
@@ -692,60 +692,49 @@ export default function ATSScorer() {
               </label>
 
               {error && (
-                <div style={{ marginTop: 14, padding: "10px 12px", border: "1px solid #fecaca", background: "#fef2f2", color: "#991b1b", borderRadius: 8, fontSize: 13 }}>
+                <div className="error-box">
                   {error}
                 </div>
               )}
 
-              <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <div className="button-group">
                 <button
                   type="button"
                   onClick={analyze}
                   disabled={loading || textStats.words < 80}
-                  style={{
-                    flex: 1,
-                    border: 0,
-                    borderRadius: 8,
-                    background: loading || textStats.words < 80 ? "#cbd5e1" : "#2563eb",
-                    color: "#fff",
-                    padding: "12px 16px",
-                    fontWeight: 800,
-                    cursor: loading || textStats.words < 80 ? "not-allowed" : "pointer",
-                  }}
+                  className={`btn ${loading || textStats.words < 80 ? 'btn-disabled' : 'btn-primary'}`}
                 >
                   Score Resume
                 </button>
-                <button type="button" onClick={reset} style={{ border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#334155", padding: "12px 16px", fontWeight: 800, cursor: "pointer" }}>
-                  Reset
-                </button>
+                <button type="button" onClick={reset} className="btn btn-secondary">Reset</button>
               </div>
             </div>
           </section>
 
           <section>
             {!result ? (
-              <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 24, minHeight: 360 }}>
-                <h2 style={{ margin: 0, fontSize: 18 }}>Ready To Score</h2>
-                <p style={{ margin: "8px 0 18px", color: "#64748b", lineHeight: 1.6, fontSize: 14 }}>
+              <div className="placeholder-card">
+                <h2>Ready To Score</h2>
+                <p>
                   Add a resume and, ideally, the job description. The result will show a weighted score, missing keywords, parsing blockers, and the fastest fixes.
                 </p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+                <div className="category-grid">
                   {CATEGORIES.map((category) => (
-                    <div key={category.key} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#f8fafc" }}>
-                      <strong style={{ display: "block", fontSize: 13 }}>{category.label}</strong>
-                      <span style={{ display: "block", marginTop: 6, color: "#64748b", fontSize: 12 }}>Weight {category.weight}</span>
+                    <div key={category.key} className="category-card">
+                      <strong>{category.label}</strong>
+                      <span>Weight {category.weight}</span>
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
               <div style={{ display: "grid", gap: 14 }}>
-                <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 22, display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
+                <div className="result-card">
                   <ScoreRing score={result.overall} />
-                  <div style={{ flex: 1, minWidth: 240 }}>
+                  <div className="result-details">
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                       <h2 style={{ margin: 0, fontSize: 23 }}>{result.overall >= 75 ? "Likely ATS Friendly" : result.overall >= 60 ? "Needs Targeting" : "High Rejection Risk"}</h2>
-                      <span style={{ color: verdictColor[result.verdict], background: `${verdictColor[result.verdict]}18`, borderRadius: 6, padding: "4px 10px", fontWeight: 800, fontSize: 12 }}>
+                      <span className="result-badge" style={{ background: `${verdictColor[result.verdict]}18`, color: verdictColor[result.verdict] }}>
                         {result.verdict}
                       </span>
                     </div>
@@ -769,36 +758,27 @@ export default function ATSScorer() {
                 </div>
 
                 {result.ats_blockers.length > 0 && (
-                  <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: 16 }}>
-                    <h3 style={{ margin: "0 0 10px", color: "#991b1b", fontSize: 14 }}>ATS Blockers</h3>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <div className="blockers">
+                    <h3>ATS Blockers</h3>
+                    <div>
                       {result.ats_blockers.map((blocker) => (
-                        <span key={blocker} style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 6, padding: "5px 9px", fontSize: 12, fontWeight: 700 }}>
-                          {blocker}
-                        </span>
+                        <span key={blocker}>{blocker}</span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
-                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 16 }}>
-                    <h3 style={{ margin: "0 0 12px", fontSize: 14 }}>What Works</h3>
-                    {result.strengths.map((item) => (
-                      <p key={item} style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>
-                        - {item}
-                      </p>
-                    ))}
-                  </div>
-
-                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 16 }}>
-                    <h3 style={{ margin: "0 0 12px", fontSize: 14 }}>Quick Wins</h3>
-                    {result.quick_wins.map((item) => (
-                      <p key={item} style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>
-                        - {item}
-                      </p>
-                    ))}
-                  </div>
+                <div className="quick-wins">
+                  <h3>What Works</h3>
+                  {result.strengths.map((item) => (
+                    <p key={item}>- {item}</p>
+                  ))}
+                </div>
+                <div className="quick-wins">
+                  <h3>Quick Wins</h3>
+                  {result.quick_wins.map((item) => (
+                    <p key={item}>- {item}</p>
+                  ))}
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
@@ -852,22 +832,6 @@ export default function ATSScorer() {
           </section>
         </div>
       </main>
-
-      <style>{`
-        @media (max-width: 860px) {
-          main > div {
-            grid-template-columns: 1fr !important;
-          }
-        }
-        textarea:focus {
-          outline: 2px solid #bfdbfe;
-          border-color: #2563eb !important;
-        }
-        button:focus-visible, [role="button"]:focus-visible {
-          outline: 3px solid #bfdbfe;
-          outline-offset: 2px;
-        }
-      `}</style>
     </div>
   );
 }
