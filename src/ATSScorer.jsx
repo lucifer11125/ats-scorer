@@ -448,63 +448,50 @@ function analyzeResume(text, jobDesc) {
   };
 }
 
-function ScoreRing({ score, size = 132, stroke = 12 }) {
+function ScoreRing({ score, size = 240, stroke = 12 }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
-  const color = score >= 80 ? "#16a34a" : score >= 60 ? "#d97706" : "#dc2626";
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "0 0 auto" }}>
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e5e7eb" strokeWidth={stroke} />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke={color}
-        strokeWidth={stroke}
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        style={{ transform: "rotate(-90deg)", transformOrigin: "50% 50%", transition: "stroke-dashoffset 700ms ease" }}
-      />
-      <text x="50%" y="48%" textAnchor="middle" dominantBaseline="central" style={{ fill: color, fontSize: 30, fontWeight: 800 }}>
-        {score}
-      </text>
-      <text x="50%" y="68%" textAnchor="middle" dominantBaseline="central" style={{ fill: "#64748b", fontSize: 12, fontWeight: 700 }}>
-        /100
-      </text>
-    </svg>
+    <div className="ring-container">
+      <svg className="ring-svg" viewBox={`0 0 ${size} ${size}`}>
+        <circle className="ring-bg" cx={size/2} cy={size/2} r={radius} fill="none" strokeWidth={stroke} />
+        <circle
+          className="ring-progress"
+          cx={size/2} cy={size/2} r={radius} fill="none"
+          strokeWidth={stroke} strokeLinecap="round"
+          style={{ strokeDasharray: circumference, strokeDashoffset: offset, stroke: 'var(--tertiary)' }}
+        />
+      </svg>
+      <div className="score-text" style={{ position: 'absolute' }}>
+        {score}<span>%</span>
+      </div>
+    </div>
   );
 }
 
 function MiniBar({ score }) {
-  const color = score >= 80 ? "#16a34a" : score >= 60 ? "#d97706" : "#dc2626";
-
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div style={{ flex: 1, height: 7, background: "#e5e7eb", borderRadius: 999, overflow: "hidden" }}>
-        <div style={{ width: `${score}%`, height: "100%", background: color, borderRadius: 999 }} />
+    <div className="metric-bar-bg">
+      <div className="metric-bar-fill" style={{ width: `${score}%` }}>
+        <div className="bar-pulse"></div>
       </div>
-      <strong style={{ width: 34, textAlign: "right", color, fontVariantNumeric: "tabular-nums", fontSize: 13 }}>
-        {score}
-      </strong>
     </div>
   );
 }
 
 function Badge({ type }) {
   const styles = {
-    critical: { background: "#fee2e2", color: "#b91c1c", label: "Critical" },
-    warning: { background: "#fef3c7", color: "#92400e", label: "Improve" },
-    good: { background: "#dcfce7", color: "#166534", label: "Good" },
+    critical: { borderColor: 'var(--error)', color: 'var(--error)' },
+    warning: { borderColor: 'var(--primary)', color: 'var(--primary)' },
+    good: { borderColor: 'var(--tertiary)', color: 'var(--tertiary)' },
   };
   const style = styles[type] || styles.warning;
 
   return (
-    <span style={{ ...style, borderRadius: 5, padding: "3px 8px", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-      {style.label}
+    <span className="tag-badge" style={style}>
+      {type}
     </span>
   );
 }
@@ -596,242 +583,180 @@ export default function ATSScorer() {
   };
 
   return (
-    <div className={`app-container ${darkMode ? 'dark' : ''}`}>
-      <header className="app-header">
-        <div className="app-brand">ATS</div>
-        <div className="app-title">
-          <h1>ATS Resume Scorer</h1>
-          <p>Local PDF text extraction plus explainable screening checks</p>
-        </div>
-        <div className="app-subtitle">
-          No scorer can guarantee 100% accuracy across every employer ATS. This gives a strong estimate based on parseability, keyword coverage, and resume quality signals.
-        </div>
-        <button className="dark-toggle" onClick={() => setDarkMode(!darkMode)}>{darkMode ? 'Light' : 'Dark'} Mode</button>
-      </header>
+    <>
+      <div className="bloom-1"></div>
+      <div className="bloom-2"></div>
 
-      <main className="app-main">
-        <div className="grid-layout">
-          <section className="input-card">
-            <div className="card-header">
-              <h2>Resume Input</h2>
-              <p>Upload a text-based PDF or paste resume text.</p>
+      <nav className="top-nav">
+        <div className="nav-brand">
+          <span className="nav-title">Lumina ATS</span>
+          <span className="nav-subtitle">Elite Resume Intelligence</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <span className="material-symbols-outlined" style={{ color: 'var(--primary)', cursor: 'pointer' }}>notifications</span>
+          <span className="material-symbols-outlined" style={{ color: 'var(--primary)', cursor: 'pointer' }}>account_circle</span>
+        </div>
+      </nav>
+
+      <main className="main-container">
+        {/* Left Column: Input Panel */}
+        <div className="input-panel">
+          <div>
+            <h2 className="panel-title">Target Position</h2>
+            <p className="panel-desc">Upload your resume and paste the job description to generate elite insights.</p>
+          </div>
+
+          <div
+            className={`glass-level-1 drop-zone ${dragging ? 'dragging' : ''} ${resumeFile ? 'has-file' : ''}`}
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+          >
+            <input ref={fileInputRef} type="file" accept="application/pdf" onChange={(event) => readPdf(event.target.files?.[0])} style={{ display: 'none' }} />
+            <div className="drop-icon">
+              <span className="material-symbols-outlined">cloud_upload</span>
             </div>
+            <h3 className="drop-title">{resumeFile ? resumeFile.name : "Drag & Drop Resume"}</h3>
+            <p style={{ color: 'var(--on-surface-variant)', marginBottom: '1rem' }}>or click to browse files</p>
+            <div className="tag-badge">
+              {loading ? `Extracting ${progress}%` : resumeFile ? `${(resumeFile.size / 1024).toFixed(1)} KB` : "PDF only, max 8 MB"}
+            </div>
+          </div>
 
-            <div className="card-body">
-              <div
-                className={`drop-zone ${dragging ? 'dragging' : ''} ${resumeFile ? 'has-file' : ''}`}
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragging(true);
+          <div className="input-group">
+            <label className="input-label">
+              <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>work</span>
+              Job Description
+            </label>
+            <div style={{ position: 'relative' }}>
+              <textarea
+                className="glass-level-1 input-area"
+                value={jobDesc}
+                onChange={(event) => {
+                  setJobDesc(event.target.value);
+                  setResult(null);
                 }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-                role="button"
-                tabIndex={0}
-              >
-                <input ref={fileInputRef} type="file" accept="application/pdf" onChange={(event) => readPdf(event.target.files?.[0])} style={{ display: "none" }} />
-                <strong style={{ display: "block", fontSize: 14 }}>{resumeFile ? resumeFile.name : "Drop PDF here or click to browse"}</strong>
-                <span style={{ display: "block", marginTop: 6, color: "#64748b", fontSize: 12 }}>
-                  {loading ? `Extracting text ${progress}%` : resumeFile ? `${(resumeFile.size / 1024).toFixed(1)} KB loaded` : "PDF only, max 8 MB"}
-                </span>
+                placeholder="Paste the complete job description here to calibrate the ATS algorithms..."
+              ></textarea>
+              <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', display: 'flex', gap: '0.5rem' }}>
+                 <span className="material-symbols-outlined tag-badge" style={{ cursor: 'pointer' }} onClick={() => setJobDesc('')}>delete_outline</span>
               </div>
+            </div>
+          </div>
 
-              <label style={{ display: "block", marginTop: 16 }}>
-                <span style={{ display: "flex", justifyContent: "space-between", gap: 12, color: "#334155", fontSize: 12, fontWeight: 700 }}>
-                  <span>Extracted or Pasted Resume Text</span>
-                  <span>{textStats.words} words</span>
-                </span>
-                <textarea
-                  value={resumeText}
-                  onChange={(event) => {
-                    setResumeText(event.target.value);
-                    setResult(null);
-                  }}
-                  placeholder="Paste resume text here if PDF extraction is incomplete..."
-                  style={{
-                    width: "100%",
-                    minHeight: 190,
-                    marginTop: 8,
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 8,
-                    padding: 12,
-                    resize: "vertical",
-                    color: "#0f172a",
-                    lineHeight: 1.5,
-                    fontSize: 13,
-                  }}
-                />
-              </label>
+          {error && (
+            <div className="error-box">
+              <span className="material-symbols-outlined">error</span>
+              {error}
+            </div>
+          )}
 
-              <label style={{ display: "block", marginTop: 16 }}>
-                <span style={{ display: "flex", justifyContent: "space-between", gap: 12, color: "#334155", fontSize: 12, fontWeight: 700 }}>
-                  <span>Target Job Description</span>
-                  <span>{textStats.hasJob ? "Targeted scoring" : "General scoring"}</span>
-                </span>
-                <textarea
-                  value={jobDesc}
-                  onChange={(event) => {
-                    setJobDesc(event.target.value);
-                    setResult(null);
-                  }}
-                  placeholder="Paste the job description for accurate keyword matching..."
-                  style={{
-                    width: "100%",
-                    minHeight: 150,
-                    marginTop: 8,
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 8,
-                    padding: 12,
-                    resize: "vertical",
-                    color: "#0f172a",
-                    lineHeight: 1.5,
-                    fontSize: 13,
-                  }}
-                />
-              </label>
+          <button
+            className="btn-primary"
+            onClick={analyze}
+            disabled={loading || textStats.words < 80}
+          >
+            <span className="material-symbols-outlined">radar</span>
+            Execute ATS Scan
+          </button>
+        </div>
 
-              {error && (
-                <div className="error-box">
-                  {error}
+        {/* Right Column: Output / Dashboard */}
+        <div className="dashboard-panel">
+          <div className="glass-level-1" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', height: '100%', position: 'relative', overflow: 'hidden' }}>
+            <div className="dashboard-glow"></div>
+            
+            <div className="dashboard-header">
+              <h2 style={{ fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <span className="material-symbols-outlined" style={{ color: 'var(--tertiary)' }}>analytics</span>
+                Live Intelligence
+              </h2>
+              {result && (
+                <div className="status-badge">
+                  <div className="status-dot"></div>
+                  Analysis Complete
                 </div>
               )}
-
-              <div className="button-group">
-                <button
-                  type="button"
-                  onClick={analyze}
-                  disabled={loading || textStats.words < 80}
-                  className={`btn ${loading || textStats.words < 80 ? 'btn-disabled' : 'btn-primary'}`}
-                >
-                  Score Resume
-                </button>
-                <button type="button" onClick={reset} className="btn btn-secondary">Reset</button>
-              </div>
             </div>
-          </section>
 
-          <section>
             {!result ? (
-              <div className="placeholder-card">
-                <h2>Ready To Score</h2>
-                <p>
-                  Add a resume and, ideally, the job description. The result will show a weighted score, missing keywords, parsing blockers, and the fastest fixes.
-                </p>
-                <div className="category-grid">
-                  {CATEGORIES.map((category) => (
-                    <div key={category.key} className="category-card">
-                      <strong>{category.label}</strong>
-                      <span>Weight {category.weight}</span>
-                    </div>
-                  ))}
-                </div>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '2rem' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '4rem', color: 'var(--on-surface-variant)', opacity: 0.5, marginBottom: '1rem' }}>satellite_alt</span>
+                <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Awaiting Data</h3>
+                <p style={{ color: 'var(--on-surface-variant)', maxWidth: '300px' }}>Upload a resume to initialize the scanning sequence and reveal ATS matching metrics.</p>
               </div>
             ) : (
-              <div style={{ display: "grid", gap: 14 }}>
-                <div className="result-card">
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <div className="score-display">
                   <ScoreRing score={result.overall} />
-                  <div className="result-details">
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                      <h2 style={{ margin: 0, fontSize: 23 }}>{result.overall >= 75 ? "Likely ATS Friendly" : result.overall >= 60 ? "Needs Targeting" : "High Rejection Risk"}</h2>
-                      <span className="result-badge" style={{ background: `${verdictColor[result.verdict]}18`, color: verdictColor[result.verdict] }}>
-                        {result.verdict}
-                      </span>
-                    </div>
-                    <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.6, fontSize: 14 }}>{result.summary}</p>
-                    <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
-                      Confidence: {result.confidence} | Resume text: {result.word_count} words
-                    </p>
-                  </div>
+                  <p style={{ marginTop: '1.5rem', color: 'var(--on-surface-variant)', textAlign: 'center', maxWidth: '300px' }}>
+                    {result.summary}
+                  </p>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10 }}>
-                  {CATEGORIES.map((category) => (
-                    <div key={category.key} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-                        <strong style={{ fontSize: 13 }}>{category.label}</strong>
-                        <span style={{ color: "#64748b", fontSize: 12 }}>{category.weight}</span>
+                <div className="metrics-grid">
+                  {CATEGORIES.slice(0,4).map((category, idx) => {
+                    const colorClasses = ['metric-keywords', 'metric-format', 'metric-exp', 'metric-keywords'];
+                    const icons = ['key', 'view_quilt', 'timeline', 'psychology'];
+                    return (
+                      <div key={category.key} className={`glass-level-2 metric-card ${colorClasses[idx]}`}>
+                        <div className="metric-header">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span className="material-symbols-outlined">{icons[idx]}</span>
+                            {category.label}
+                          </div>
+                          <span>{result[category.key]}%</span>
+                        </div>
+                        <MiniBar score={result[category.key]} />
                       </div>
-                      <MiniBar score={result[category.key]} />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
-                {result.ats_blockers.length > 0 && (
-                  <div className="blockers">
-                    <h3>ATS Blockers</h3>
-                    <div>
-                      {result.ats_blockers.map((blocker) => (
-                        <span key={blocker}>{blocker}</span>
-                      ))}
-                    </div>
+                {result.critical_issues.length > 0 && (
+                  <div className="issues-section glass-level-2" style={{ padding: '1.5rem', marginTop: '1.5rem' }}>
+                    <h3 style={{ fontSize: '1.125rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span className="material-symbols-outlined" style={{ color: 'var(--error)' }}>warning</span>
+                      Critical Priorities
+                    </h3>
+                    {result.critical_issues.slice(0, 3).map((issue, index) => (
+                      <div key={index} className="issue-item">
+                        <span className="material-symbols-outlined">error</span>
+                        <div>
+                          <strong>{issue.issue}</strong>
+                          <p style={{ color: 'var(--on-surface-variant)', marginTop: '0.25rem' }}>{issue.fix}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
-
-                <div className="quick-wins">
-                  <h3>What Works</h3>
-                  {result.strengths.map((item) => (
-                    <p key={item}>- {item}</p>
-                  ))}
-                </div>
-                <div className="quick-wins">
-                  <h3>Quick Wins</h3>
-                  {result.quick_wins.map((item) => (
-                    <p key={item}>- {item}</p>
-                  ))}
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
-                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 16 }}>
-                    <h3 style={{ margin: "0 0 12px", fontSize: 14 }}>Missing Keywords</h3>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                      {result.missing_keywords.length ? (
-                        result.missing_keywords.map((keyword) => (
-                          <span key={keyword} style={{ border: "1px solid #bfdbfe", background: "#eff6ff", color: "#1d4ed8", borderRadius: 6, padding: "5px 9px", fontSize: 12, fontWeight: 700 }}>
-                            {keyword}
-                          </span>
-                        ))
-                      ) : (
-                        <span style={{ color: "#64748b", fontSize: 13 }}>No major keyword gaps found.</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 16 }}>
-                    <h3 style={{ margin: "0 0 12px", fontSize: 14 }}>Matched Keywords</h3>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                      {result.matched_keywords.length ? (
-                        result.matched_keywords.map((keyword) => (
-                          <span key={keyword} style={{ border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#166534", borderRadius: 6, padding: "5px 9px", fontSize: 12, fontWeight: 700 }}>
-                            {keyword}
-                          </span>
-                        ))
-                      ) : (
-                        <span style={{ color: "#64748b", fontSize: 13 }}>No strong keyword matches detected.</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
-                  <div style={{ padding: "14px 16px", borderBottom: "1px solid #e2e8f0" }}>
-                    <h3 style={{ margin: 0, fontSize: 14 }}>Detailed Issues</h3>
-                  </div>
-                  {result.critical_issues.map((issue, index) => (
-                    <div key={`${issue.issue}-${index}`} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderBottom: index < result.critical_issues.length - 1 ? "1px solid #e2e8f0" : 0 }}>
-                      <Badge type={issue.severity} />
-                      <div>
-                        <strong style={{ display: "block", fontSize: 13 }}>{issue.issue}</strong>
-                        <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12, lineHeight: 1.5 }}>Fix: {issue.fix}</p>
+                
+                {result.quick_wins.length > 0 && (
+                  <div className="issues-section glass-level-2" style={{ padding: '1.5rem', marginTop: '1.5rem' }}>
+                    <h3 style={{ fontSize: '1.125rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span className="material-symbols-outlined" style={{ color: 'var(--tertiary)' }}>verified</span>
+                      Quick Wins
+                    </h3>
+                    {result.quick_wins.slice(0, 3).map((win, index) => (
+                      <div key={index} className="issue-item win">
+                        <span className="material-symbols-outlined">check_circle</span>
+                        <div>
+                          <strong>Optimization Path</strong>
+                          <p style={{ color: 'var(--on-surface-variant)', marginTop: '0.25rem' }}>{win}</p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </section>
+          </div>
         </div>
       </main>
-    </div>
+    </>
   );
 }
